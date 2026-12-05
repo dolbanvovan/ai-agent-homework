@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Agent — DeepSeek Chat</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      padding: 16px 24px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { font-size: 18px; margin: 0; }
+    header a {
+      color: #38bdf8;
+      text-decoration: none;
+      font-size: 14px;
+    }
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 80%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .user {
+      align-self: flex-end;
+      background: #2563eb;
+      color: #fff;
+    }
+    .bot {
+      align-self: flex-start;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    .error { background: #7f1d1d; border-color: #b91c1c; }
+    form {
+      display: flex;
+      gap: 8px;
+      padding: 16px 24px;
+      background: #1e293b;
+      border-top: 1px solid #334155;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 15px;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: #38bdf8; }
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      background: #2563eb;
+      color: #fff;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.5; cursor: wait; }
+    .hint { font-size: 12px; color: #64748b; padding: 0 24px 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🤖 AI Agent (DeepSeek)</h1>
+    <a href="/export" target="_blank">Выгрузить историю</a>
+  </header>
+
+  <div id="chat">
+    <div class="msg bot">Привет! Я ИИ-агент на DeepSeek. Задай любой вопрос — отвечу.</div>
+  </div>
+
+  <form id="form">
+    <input type="text" id="input" placeholder="Напиши сообщение..." autocomplete="off" required />
+    <button type="submit" id="send">Отправить</button>
+  </form>
+  <div class="hint">Бесплатный тариф Render: первый запрос после «сна» может занять ~30 секунд.</div>
+
+  <script>
+    const chat = document.getElementById("chat");
+    const form = document.getElementById("form");
+    const input = document.getElementById("input");
+    const send = document.getElementById("send");
+
+    function addMessage(text, cls) {
+      const div = document.createElement("div");
+      div.className = "msg " + cls;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+
+      addMessage(text, "user");
+      input.value = "";
+      send.disabled = true;
+
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text }),
+        });
+        const data = await res.json();
+        if (data.error) {
+          addMessage("Ошибка: " + data.error, "bot error");
+        } else {
+          addMessage(data.answer, "bot");
+        }
+      } catch (err) {
+        addMessage("Сетевая ошибка: " + err.message, "bot error");
+      } finally {
+        send.disabled = false;
+        input.focus();
+      }
+    });
+  </script>
+</body>
+</html>
